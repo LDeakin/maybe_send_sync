@@ -1,0 +1,30 @@
+[package]
+name = "maybe_send_sync"
+version = "0.1.0"
+authors = ["Lachlan Deakin <ljdgit@gmail.com>"]
+edition = "2021"
+rust-version = "1.82"
+description = "MaybeSend and MaybeSync marker traits that relax to no-ops on single-threaded targets"
+documentation = "https://docs.rs/maybe_send_sync"
+repository = "https://github.com/LDeakin/maybe_send_sync"
+license = "MIT OR Apache-2.0"
+keywords = ["wasm", "send", "sync", "marker", "no_std"]
+categories = ["no-std", "wasm", "rust-patterns"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+# Relax `MaybeSend`/`MaybeSync` to no-op marker traits.
+not_send = []
+
+[lints.rust]
+missing_docs = "warn"
+unreachable_pub = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_panics_doc = "warn"
+missing_errors_doc = "warn"
