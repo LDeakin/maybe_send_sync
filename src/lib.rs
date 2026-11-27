@@ -1,33 +1,42 @@
-//! [`MaybeSend`] and [`MaybeSync`] marker traits that relax to no-ops on single-threaded targets.
+//! [`MaybeSend`] and [`MaybeSync`] marker traits that can be relaxed for single-threaded builds.
 //!
 //! By default these are re-exports of [`Send`] and [`Sync`]. Enabling the `not_send` feature
 //! replaces them with blanket-implemented marker traits that every type satisfies.
 //!
-//! This allows a single set of trait definitions and bounds to serve both multi-threaded targets
-//! and single-threaded ones such as `wasm32-unknown-unknown`, where requiring `Send`/`Sync` is
-//! unnecessary and often impossible to satisfy.
+//! This lets the same API require thread safety in threaded builds and accept types like `Rc<T>`
+//! in single-threaded builds.
 //!
 //! # Enabling `not_send` per target
 //!
-//! A crate cannot enable its own feature conditionally on the target, so this crate is
-//! deliberately target-agnostic and leaves that choice to you. To relax the bounds on `wasm32`
-//! only, depend on this crate twice — once normally, and once under a target-specific table:
+//! Use the default `Send` and `Sync` bounds on threaded targets such as `wasm32-wasip1-threads`.
+//! If your `wasm32-unknown-unknown` builds are always single-threaded, you can enable `not_send`
+//! for that exact target.
 //!
 //! ```toml
 //! [dependencies]
 //! maybe_send_sync = "0.1"
 //!
-//! [target.'cfg(target_arch = "wasm32")'.dependencies]
+//! [target.wasm32-unknown-unknown.dependencies]
 //! maybe_send_sync = { version = "0.1", features = ["not_send"] }
 //! ```
 //!
 //! # Feature unification
 //!
-//! `not_send` is a cargo feature, so it is additive and unifies across the dependency graph: if
-//! any crate in a build enables it, the bounds are relaxed for every other consumer in that build.
-//! Enabling it via a target-specific dependency as above is safe, because features do not unify
-//! across targets. Enabling it unconditionally in a library is not — prefer to expose your own
-//! passthrough feature and let the final binary decide.
+//! Cargo unifies features for a dependency instance, so enabling `not_send` relaxes the bounds
+//! for all consumers of that instance.
+//!
+//! With Cargo resolver `"2"` or `"3"`, building each target in a separate Cargo invocation keeps
+//! the example's `not_send` feature scoped to `wasm32-unknown-unknown`.
+//! [Cargo feature resolver](https://doc.rust-lang.org/cargo/reference/resolver.html#feature-resolver-version-2)
+//!
+//! For per-build control, pair the regular `[dependencies]` entry with a passthrough feature. The
+//! final application can enable it for single-threaded builds, even when both build modes use the
+//! same target.
+//!
+//! ```toml
+//! [features]
+//! not_send = ["maybe_send_sync/not_send"]
+//! ```
 //!
 //! # Example
 //!
