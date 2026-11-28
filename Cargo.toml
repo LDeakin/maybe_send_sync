@@ -11,10 +11,6 @@ license = "MIT OR Apache-2.0"
 keywords = ["wasm", "send", "sync", "marker", "no_std"]
 categories = ["no-std", "wasm", "rust-patterns"]
 
-[package.metadata.docs.rs]
-all-features = true
-rustdoc-args = ["--cfg", "docsrs"]
-
 [features]
 # Relax `MaybeSend`/`MaybeSync` to no-op marker traits.
 not_send = []
