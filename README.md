@@ -50,6 +50,10 @@ not_send = ["maybe_send_sync/not_send"]
 
 - `not_send` — relax `MaybeSend` and `MaybeSync` to no-op marker traits implemented for every type.
 
+## Minimum supported Rust version
+
+The minimum supported Rust version (MSRV) is 1.63.
+
 ## Prior art
 
 The approach is taken from [`iced`](https://github.com/iced-rs/iced/blob/master/futures/src/maybe.rs), which gates on `target_arch` directly rather than on a feature.
