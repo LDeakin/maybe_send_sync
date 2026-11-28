@@ -32,20 +32,23 @@ fn not_send_types_satisfy_the_bounds_when_relaxed() {
     assert_maybe_send::<dyn Fn()>();
 }
 
-/// Without the feature, the traits must be exactly `Send`/`Sync`.
+/// Without the feature, the traits require `Send`/`Sync` (including for trait objects).
 #[cfg(not(feature = "not_send"))]
 #[test]
 fn traits_are_send_and_sync_when_not_relaxed() {
-    const fn requires_send<T: Send>() {}
-    const fn requires_sync<T: Sync>() {}
+    trait Storage: MaybeSend + MaybeSync {}
+    const fn requires_send<T: Send + ?Sized>() {}
+    const fn requires_sync<T: Sync + ?Sized>() {}
     // Compiles only if `MaybeSend` implies `Send`.
-    const fn via_maybe_send<T: MaybeSend>() {
+    const fn via_maybe_send<T: MaybeSend + ?Sized>() {
         requires_send::<T>();
     }
-    const fn via_maybe_sync<T: MaybeSync>() {
+    const fn via_maybe_sync<T: MaybeSync + ?Sized>() {
         requires_sync::<T>();
     }
     via_maybe_send::<u8>();
     via_maybe_sync::<u8>();
+    requires_send::<dyn Storage>();
+    requires_sync::<dyn Storage>();
     let _ = NotSendSync(core::ptr::null());
 }

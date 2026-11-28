@@ -5,7 +5,7 @@
 
 `MaybeSend` and `MaybeSync` marker traits that can be relaxed for single-threaded builds.
 
-By default these are re-exports of `Send` and `Sync`. Enabling the `not_send` feature replaces them with blanket-implemented marker traits that every type satisfies.
+By default, `MaybeSend` requires `Send` and `MaybeSync` requires `Sync`. Enabling the `not_send` feature relaxes them to no-op marker traits that every type satisfies.
 
 This lets the same API require thread safety in threaded builds and accept types like `Rc<T>` in single-threaded builds.
 

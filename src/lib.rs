@@ -1,7 +1,7 @@
 //! [`MaybeSend`] and [`MaybeSync`] marker traits that can be relaxed for single-threaded builds.
 //!
-//! By default these are re-exports of [`Send`] and [`Sync`]. Enabling the `not_send` feature
-//! replaces them with blanket-implemented marker traits that every type satisfies.
+//! By default, [`MaybeSend`] requires [`Send`] and [`MaybeSync`] requires [`Sync`]. Enabling the
+//! `not_send` feature relaxes them to no-op marker traits that every type satisfies.
 //!
 //! This lets the same API require thread safety in threaded builds and accept types like `Rc<T>`
 //! in single-threaded builds.
@@ -71,31 +71,35 @@
 
 #[cfg(not(feature = "not_send"))]
 mod platform {
-    /// A marker trait that is an alias for [`Send`].
+    /// A marker trait requiring [`Send`].
     ///
-    /// With the `not_send` feature enabled, this is instead a no-op marker trait implemented for
-    /// every type.
-    pub use core::marker::Send as MaybeSend;
+    /// Implemented for every `T: Send + ?Sized`. With the `not_send` feature enabled, the [`Send`]
+    /// supertrait is dropped and this trait is implemented for every type.
+    pub trait MaybeSend: Send {}
 
-    /// A marker trait that is an alias for [`Sync`].
+    impl<T: Send + ?Sized> MaybeSend for T {}
+
+    /// A marker trait requiring [`Sync`].
     ///
-    /// With the `not_send` feature enabled, this is instead a no-op marker trait implemented for
-    /// every type.
-    pub use core::marker::Sync as MaybeSync;
+    /// Implemented for every `T: Sync + ?Sized`. With the `not_send` feature enabled, the [`Sync`]
+    /// supertrait is dropped and this trait is implemented for every type.
+    pub trait MaybeSync: Sync {}
+
+    impl<T: Sync + ?Sized> MaybeSync for T {}
 }
 
 #[cfg(feature = "not_send")]
 mod platform {
     /// A no-op marker trait implemented for every type.
     ///
-    /// Without the `not_send` feature enabled, this is instead an alias for [`Send`].
+    /// Without the `not_send` feature enabled, this trait requires [`Send`].
     pub trait MaybeSend {}
 
     impl<T: ?Sized> MaybeSend for T {}
 
     /// A no-op marker trait implemented for every type.
     ///
-    /// Without the `not_send` feature enabled, this is instead an alias for [`Sync`].
+    /// Without the `not_send` feature enabled, this trait requires [`Sync`].
     pub trait MaybeSync {}
 
     impl<T: ?Sized> MaybeSync for T {}
