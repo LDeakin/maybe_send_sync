@@ -63,15 +63,31 @@
 //! }
 //! ```
 //!
-//! Without `not_send`, a `!Send` type does not satisfy a [`MaybeSend`] bound:
+//! When [`MaybeSend`] requires [`Send`], a `!Send` type does not satisfy it:
 //!
 //! ```compile_fail
-//! # #[cfg(feature = "not_send")]
-//! # compile_error!("this example only fails to compile without `not_send`");
+//! # maybe_send_sync::cfg_not_send! {
+//! #     compile_error!("this example only fails to compile when `MaybeSend` requires `Send`");
+//! # }
 //! use maybe_send_sync::MaybeSend;
 //!
 //! fn assert_maybe_send<T: MaybeSend>() {}
 //! assert_maybe_send::<*const u8>();
+//! ```
+//!
+//! # Mode-dependent items
+//!
+//! `cfg_send!` keeps its contents only when `MaybeSend` requires `Send`, and `cfg_not_send!` only when it does not. They accept items or statements:
+//!
+//! ```rust
+//! use core::{future::Future, pin::Pin};
+//!
+//! maybe_send_sync::cfg_send! {
+//!     pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+//! }
+//! maybe_send_sync::cfg_not_send! {
+//!     pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
+//! }
 //! ```
 //!
 //! # Minimum supported Rust version
@@ -108,6 +124,20 @@ mod platform {
     pub trait MaybeSync: Sync {}
 
     impl<T: Sync + ?Sized> MaybeSync for T {}
+
+    #[doc(hidden)]
+    #[macro_export]
+    macro_rules! __cfg_send {
+        ($($tokens:tt)*) => {
+            $($tokens)*
+        };
+    }
+
+    #[doc(hidden)]
+    #[macro_export]
+    macro_rules! __cfg_not_send {
+        ($($tokens:tt)*) => {};
+    }
 }
 
 #[cfg(feature = "not_send")]
@@ -125,21 +155,57 @@ mod platform {
     pub trait MaybeSync {}
 
     impl<T: ?Sized> MaybeSync for T {}
+
+    #[doc(hidden)]
+    #[macro_export]
+    macro_rules! __cfg_send {
+        ($($tokens:tt)*) => {};
+    }
+
+    #[doc(hidden)]
+    #[macro_export]
+    macro_rules! __cfg_not_send {
+        ($($tokens:tt)*) => {
+            $($tokens)*
+        };
+    }
 }
 
 pub use platform::{MaybeSend, MaybeSync};
+
+/// Keeps its contents (items or statements) only when [`MaybeSend`] requires [`Send`].
+///
+/// See [mode-dependent items](crate#mode-dependent-items).
+#[macro_export]
+macro_rules! cfg_send {
+    ($($tokens:tt)*) => {
+        $crate::__cfg_send! { $($tokens)* }
+    };
+}
+
+/// Keeps its contents (items or statements) only when [`MaybeSend`] is a no-op.
+///
+/// See [mode-dependent items](crate#mode-dependent-items).
+#[macro_export]
+macro_rules! cfg_not_send {
+    ($($tokens:tt)*) => {
+        $crate::__cfg_not_send! { $($tokens)* }
+    };
+}
 
 #[cfg(doctest)]
 #[allow(missing_docs)]
 pub mod _doctests {
     /// ```compile_fail
+    /// # maybe_send_sync::cfg_not_send! {
+    /// #     compile_error!("this example only fails to compile when `MaybeSync` requires `Sync`");
+    /// # }
     /// use core::cell::RefCell;
     /// use maybe_send_sync::MaybeSync;
     ///
     /// fn assert_maybe_sync<T: MaybeSync>() {}
     /// assert_maybe_sync::<RefCell<u8>>();
     /// ```
-    #[cfg(not(feature = "not_send"))]
     pub struct NotSyncFailsMaybeSync;
 
     /// ```compile_fail

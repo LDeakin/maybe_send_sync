@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/LDeakin/maybe_send_sync/compare/v0.1.1...HEAD)
 
+### Added
+- `cfg_send!` and `cfg_not_send!` macros that keep their contents only in the matching mode
+
 ## [0.1.1](https://github.com/LDeakin/maybe_send_sync/releases/tag/v0.1.1) - 2026-11-28
 
 ### Added

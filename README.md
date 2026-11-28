@@ -46,6 +46,21 @@ For per-build control, pair the regular `[dependencies]` entry with a passthroug
 not_send = ["maybe_send_sync/not_send"]
 ```
 
+## Mode-dependent items
+
+`cfg_send!` keeps its contents only when `MaybeSend` requires `Send`, and `cfg_not_send!` only when it does not. They accept items or statements:
+
+```rust
+use core::{future::Future, pin::Pin};
+
+maybe_send_sync::cfg_send! {
+    pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+}
+maybe_send_sync::cfg_not_send! {
+    pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
+}
+```
+
 ## Feature flags
 
 - `not_send` — relax `MaybeSend` and `MaybeSync` to no-op marker traits implemented for every type.
