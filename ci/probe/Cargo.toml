@@ -8,9 +8,10 @@ description = "Checks the mode maybe_send_sync selects on a target against an in
 [features]
 auto = ["maybe_send_sync/auto"]
 not_send = ["maybe_send_sync/not_send"]
-# Expect `MaybeSend: Send` and `MaybeSync: Sync`.
+async_trait = ["maybe_send_sync/async_trait"]
+# Expect `MaybeSend: Send`, `MaybeSync: Sync` and `Send` async trait futures.
 assert_send = []
-# Expect `MaybeSend`/`MaybeSync` to be no-ops.
+# Expect `MaybeSend`/`MaybeSync` to be no-ops and async trait futures to be `?Send`.
 assert_not_send = []
 
 [lints]

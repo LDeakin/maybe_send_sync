@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        features: ["", not_send]
+        features: ["", not_send, async_trait]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -52,16 +52,25 @@ jobs:
         os: [ubuntu-latest]
         # Keep the MSRV in sync with `rust-version` in Cargo.toml.
         toolchain: [stable, "1.63"]
-        features: ["", not_send]
+        features: ["", not_send, async_trait, not_send async_trait]
         include:
           - { os: macos-latest, toolchain: stable, features: "" }
+          - { os: macos-latest, toolchain: stable, features: async_trait }
           - { os: windows-latest, toolchain: stable, features: "" }
+          - { os: windows-latest, toolchain: stable, features: async_trait }
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.toolchain }}
+      # Cargo.lock is not committed; lock MSRV-compatible dependency versions (`async-trait` and `syn`).
+      - if: matrix.toolchain != 'stable'
+        run: cargo +stable generate-lockfile
+        env:
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
       - run: cargo test --features "${{ matrix.features }}"
+      - if: matrix.features == ''
+        run: cargo check -p maybe_send_sync_macros
 
   probe:
     name: >-
@@ -122,7 +131,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        features: ["", not_send]
+        features: ["", not_send, async_trait]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable

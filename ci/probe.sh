@@ -24,7 +24,7 @@ export RUSTFLAGS="-D warnings $rustflags"
 export CARGO_TARGET_DIR="target/probe/$target${rustflags:+-$(printf %s "$rustflags" | tr -c 'A-Za-z0-9' _)}"
 
 check() {
-    cargo check -p probe --target "$target" --features "$features assert_$1"
+    cargo check -p probe --target "$target" --features "$features async_trait assert_$1"
 }
 
 echo "::group::$target [$features] $rustflags: expect assert_$expected to pass"

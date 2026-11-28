@@ -5,8 +5,17 @@
 
 extern crate alloc;
 
+// `async_trait` expansions name `Box`, which is not in the `no_std` prelude.
+#[cfg(feature = "async_trait")]
+use alloc::boxed::Box;
 // Used only by the assertion features.
 use maybe_send_sync as _;
+
+#[cfg(feature = "async_trait")]
+#[maybe_send_sync::async_trait]
+pub trait Probe {
+    async fn probe();
+}
 
 #[cfg(feature = "assert_send")]
 mod assert_send {
@@ -22,10 +31,18 @@ mod assert_send {
     fn maybe_sync_is_sync<T: MaybeSync + ?Sized>() {
         requires_sync::<T>();
     }
+
+    #[cfg(feature = "async_trait")]
+    fn async_trait_future_is_send<T: super::Probe>() {
+        fn requires_send_value<F: Send>(_: F) {}
+        requires_send_value(T::probe());
+    }
 }
 
 #[cfg(feature = "assert_not_send")]
 mod assert_not_send {
+    #[cfg(feature = "async_trait")]
+    use super::Box;
     use alloc::rc::Rc;
     use maybe_send_sync::{MaybeSend, MaybeSync};
 
@@ -33,5 +50,18 @@ mod assert_not_send {
 
     fn rc_is_maybe_send_sync() {
         requires_maybe_send_sync::<Rc<()>>();
+    }
+
+    #[cfg(feature = "async_trait")]
+    struct HoldsRc;
+
+    #[cfg(feature = "async_trait")]
+    #[maybe_send_sync::async_trait]
+    impl super::Probe for HoldsRc {
+        async fn probe() {
+            let rc = Rc::new(());
+            core::future::ready(()).await;
+            drop(rc);
+        }
     }
 }
