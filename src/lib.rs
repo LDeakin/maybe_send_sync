@@ -8,9 +8,12 @@
 //!
 //! # Enabling `not_send` per target
 //!
-//! Use the default `Send` and `Sync` bounds on threaded targets such as `wasm32-wasip1-threads`.
-//! If your `wasm32-unknown-unknown` builds are always single-threaded, you can enable `not_send`
-//! for that exact target.
+//! Use the default `Send` and `Sync` bounds on threaded targets such as `wasm32-wasip1-threads`,
+//! as well as threaded `wasm32-unknown-unknown` builds (e.g. with `+atomics`).
+//!
+//! Only final applications — not library crates — should enable `not_send` directly. If your
+//! application's `wasm32-unknown-unknown` builds are always single-threaded, you can enable
+//! `not_send` for that exact target:
 //!
 //! ```toml
 //! [dependencies]
@@ -25,18 +28,30 @@
 //! Cargo unifies features for a dependency instance, so enabling `not_send` relaxes the bounds
 //! for all consumers of that instance.
 //!
-//! With Cargo resolver `"2"` or `"3"`, building each target in a separate Cargo invocation keeps
-//! the example's `not_send` feature scoped to `wasm32-unknown-unknown`.
-//! [Cargo feature resolver](https://doc.rust-lang.org/cargo/reference/resolver.html#feature-resolver-version-2)
+//! - **Libraries should not enable `not_send` directly**, even under
+//!   `[target.wasm32-unknown-unknown.dependencies]`, as doing so forces `not_send` onto downstream
+//!   multithreaded `wasm32-unknown-unknown` (`+atomics`) consumers with no way to opt out.
+//! - **Resolver version**: With Cargo resolver `"2"` or `"3"`, building each target in a separate
+//!   Cargo invocation keeps a target-specific `not_send` dependency scoped to that target
+//!   ([Cargo feature resolver](https://doc.rust-lang.org/cargo/reference/resolver.html#feature-resolver-version-2)).
+//!   Under resolver `"1"`, target-specific features unify into host builds as well.
+//! - **`--all-features`**: Passing `--all-features` (such as `cargo test --all-features`) enables
+//!   `not_send`, which will fail compilation for code that relies on `MaybeSend: Send` or
+//!   `MaybeSync: Sync`.
 //!
 //! For per-build control, pair the regular `[dependencies]` entry with a passthrough feature. The
 //! final application can enable it for single-threaded builds, even when both build modes use the
-//! same target.
+//! same target:
 //!
 //! ```toml
 //! [features]
 //! not_send = ["maybe_send_sync/not_send"]
 //! ```
+//!
+//! # Feature flags
+//!
+//! - `not_send` — relax [`MaybeSend`] and [`MaybeSync`] to no-op marker traits implemented for
+//!   every type.
 //!
 //! # Example
 //!
@@ -60,12 +75,16 @@
 //! # }
 //! ```
 //!
-//! Reference: <https://github.com/iced-rs/iced/blob/master/futures/src/maybe.rs>
+//! # Prior art
 //!
-//! ## Licence
+//! The approach is taken from [`iced`](https://github.com/iced-rs/iced/blob/master/futures/src/maybe.rs),
+//! which gates on `target_arch` directly rather than on a feature.
+//!
+//! # Licence
+//!
 //! `maybe_send_sync` is licensed under either of
 //! - the Apache License, Version 2.0 [LICENSE-APACHE](https://docs.rs/crate/maybe_send_sync/latest/source/LICENSE-APACHE) or <http://www.apache.org/licenses/LICENSE-2.0> or
-//! - the MIT license [LICENSE-MIT](https://docs.rs/crate/maybe_send_sync/latest/source/LICENSE-MIT) or <http://opensource.org/licenses/MIT>, at your option.
+//! - the MIT License [LICENSE-MIT](https://docs.rs/crate/maybe_send_sync/latest/source/LICENSE-MIT) or <http://opensource.org/licenses/MIT>, at your option.
 #![no_std]
 
 #[cfg(not(feature = "not_send"))]
