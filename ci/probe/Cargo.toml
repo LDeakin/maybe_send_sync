@@ -1,0 +1,20 @@
+[package]
+name = "probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Checks the mode maybe_send_sync selects on a target against an independent expectation"
+
+[features]
+auto = ["maybe_send_sync/auto"]
+not_send = ["maybe_send_sync/not_send"]
+# Expect `MaybeSend: Send` and `MaybeSync: Sync`.
+assert_send = []
+# Expect `MaybeSend`/`MaybeSync` to be no-ops.
+assert_not_send = []
+
+[lints]
+workspace = true
+
+[dependencies]
+maybe_send_sync = { path = "../.." }

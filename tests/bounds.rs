@@ -1,4 +1,7 @@
 //! Verify that the bounds match the active mode, selected with `cfg_send!`/`cfg_not_send!`.
+//!
+//! This checks internal consistency in whichever mode the features and target select; the CI
+//! probe (`ci/probe`) checks the mode itself against independent per-target expectations.
 
 use maybe_send_sync::{cfg_not_send, cfg_send, MaybeSend, MaybeSync};
 

@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased](https://github.com/LDeakin/maybe_send_sync/compare/v0.1.1...HEAD)
 
 ### Added
+- `auto` feature: relax `MaybeSend`/`MaybeSync` on known single-threaded wasm targets (`wasm32-unknown-unknown`, `wasm32v1-none`, `wasm32-unknown-emscripten`, `wasm32-wasip2`) built without `atomics`
+  - Safe for libraries to enable; threaded builds keep `Send`/`Sync`
 - `cfg_send!` and `cfg_not_send!` macros that keep their contents only in the matching mode
+- Platform support table in the docs, checked per target in CI
 
 ## [0.1.1](https://github.com/LDeakin/maybe_send_sync/releases/tag/v0.1.1) - 2026-11-28
 

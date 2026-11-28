@@ -27,7 +27,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - run: cargo fmt --check
+      - run: cargo fmt --all --check
 
   clippy:
     name: clippy (${{ matrix.features || 'default' }})
@@ -41,17 +41,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - run: cargo clippy --all-targets --features "${{ matrix.features }}"
+      - run: cargo clippy --workspace --all-targets --features "${{ matrix.features }}"
 
   test:
-    name: test (${{ matrix.toolchain }}, ${{ matrix.features || 'default' }})
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }}, ${{ matrix.toolchain }}, ${{ matrix.features || 'default' }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         # Keep the MSRV in sync with `rust-version` in Cargo.toml.
         toolchain: [stable, "1.63"]
         features: ["", not_send]
+        include:
+          - { os: macos-latest, toolchain: stable, features: "" }
+          - { os: windows-latest, toolchain: stable, features: "" }
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
@@ -59,19 +63,58 @@ jobs:
           toolchain: ${{ matrix.toolchain }}
       - run: cargo test --features "${{ matrix.features }}"
 
-  wasm:
-    name: wasm32-unknown-unknown (${{ matrix.features || 'default' }})
+  probe:
+    name: >-
+      probe (${{ matrix.toolchain }}, ${{ matrix.probe.target }},
+      ${{ matrix.probe.features || 'default' }}${{ matrix.probe.rustflags && ', ' || '' }}${{ matrix.probe.rustflags }})
+      → ${{ matrix.probe.expected }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        features: ["", not_send]
+        toolchain: [stable, nightly]
+        probe:
+          - { target: wasm32-unknown-unknown, features: auto, expected: not_send }
+          - { target: wasm32-wasip1, features: auto, expected: send }
+          - { target: wasm32-wasip2, features: auto, expected: not_send }
+          - { target: wasm32-wasip1-threads, features: auto, expected: send }
+          - { target: wasm32-wasip1-threads, features: auto not_send, expected: not_send }
+          - { target: wasm32-unknown-emscripten, features: auto, expected: not_send }
+          - { target: wasm32v1-none, features: auto, expected: not_send }
+        include:
+          # Native targets have no atomics cfg to differ on nightly.
+          - toolchain: stable
+            probe: { target: x86_64-unknown-linux-gnu, features: "", expected: send }
+          - toolchain: stable
+            probe: { target: x86_64-unknown-linux-gnu, features: auto, expected: send }
+          - toolchain: stable
+            probe: { target: x86_64-unknown-linux-gnu, features: not_send, expected: not_send }
+          - toolchain: stable
+            probe: { target: wasm32-unknown-unknown, features: "", expected: send }
+          - toolchain: stable
+            probe: { target: wasm32-unknown-unknown, features: not_send, expected: not_send }
+          # `+atomics` is an unstable target feature: only nightly accepts it and sets its cfg.
+          - toolchain: nightly
+            probe:
+              target: wasm32-unknown-unknown
+              features: auto
+              expected: send
+              rustflags: "-C target-feature=+atomics,+bulk-memory"
+          - toolchain: nightly
+            probe:
+              target: wasm32-unknown-emscripten
+              features: auto
+              expected: send
+              rustflags: "-C target-feature=+atomics"
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
-          targets: wasm32-unknown-unknown
-      - run: cargo build --target wasm32-unknown-unknown --features "${{ matrix.features }}"
+          toolchain: ${{ matrix.toolchain }}
+          targets: ${{ matrix.probe.target }}
+      - run: >-
+          ci/probe.sh "${{ matrix.probe.target }}" "${{ matrix.probe.features }}"
+          "${{ matrix.probe.expected }}" "${{ matrix.probe.rustflags }}"
 
   doc:
     name: rustdoc (${{ matrix.features || 'default' }})
