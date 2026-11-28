@@ -66,13 +66,12 @@
 //! Without `not_send`, a `!Send` type does not satisfy a [`MaybeSend`] bound:
 //!
 //! ```compile_fail
-//! # #[cfg(not(feature = "not_send"))]
-//! # fn main() {
+//! # #[cfg(feature = "not_send")]
+//! # compile_error!("this example only fails to compile without `not_send`");
 //! use maybe_send_sync::MaybeSend;
 //!
 //! fn assert_maybe_send<T: MaybeSend>() {}
 //! assert_maybe_send::<*const u8>();
-//! # }
 //! ```
 //!
 //! # Prior art
@@ -124,3 +123,32 @@ mod platform {
 }
 
 pub use platform::{MaybeSend, MaybeSync};
+
+#[cfg(doctest)]
+#[allow(missing_docs)]
+pub mod _doctests {
+    /// ```compile_fail
+    /// use core::cell::RefCell;
+    /// use maybe_send_sync::MaybeSync;
+    ///
+    /// fn assert_maybe_sync<T: MaybeSync>() {}
+    /// assert_maybe_sync::<RefCell<u8>>();
+    /// ```
+    #[cfg(not(feature = "not_send"))]
+    pub struct NotSyncFailsMaybeSync;
+
+    /// ```compile_fail
+    /// use maybe_send_sync::MaybeSend;
+    ///
+    /// type _Dyn = dyn Fn() + MaybeSend;
+    /// ```
+    pub struct DynTraitObjectAdditionalBoundFails;
+
+    /// ```compile_fail
+    /// use maybe_send_sync::MaybeSend;
+    ///
+    /// struct Handle(*mut u8);
+    /// unsafe impl MaybeSend for Handle {}
+    /// ```
+    pub struct UnsafeImplFails;
+}
