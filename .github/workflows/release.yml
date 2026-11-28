@@ -18,15 +18,21 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check that the tag matches the package version
+      - name: Check that the tag matches the package versions
         run: |
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package version $version"
-            exit 1
-          fi
+          for package in maybe_send_sync_macros maybe_send_sync; do
+            version=$(cargo metadata --no-deps --format-version 1 | jq -r --arg name "$package" '.packages[] | select(.name == $name) | .version')
+            if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match $package version $version"
+              exit 1
+            fi
+          done
       - uses: rust-lang/crates-io-auth-action@v1
         id: auth
-      - run: cargo publish
+      # `maybe_send_sync` depends on the exact `maybe_send_sync_macros` version, so publish it first.
+      - run: cargo publish -p maybe_send_sync_macros
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      - run: cargo publish -p maybe_send_sync
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
