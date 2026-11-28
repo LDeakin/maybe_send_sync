@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased](https://github.com/LDeakin/maybe_send_sync/compare/v0.1.0...HEAD)
 
+### Added
+- Publish releases to crates.io via trusted publishing
+
 ## [0.1.0](https://github.com/LDeakin/maybe_send_sync/releases/tag/v0.1.0) - 2026-11-28
 
 ### Added
