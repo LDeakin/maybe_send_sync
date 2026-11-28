@@ -10,6 +10,7 @@ repository = "https://github.com/LDeakin/maybe_send_sync"
 license = "MIT OR Apache-2.0"
 keywords = ["wasm", "send", "sync", "marker", "no_std"]
 categories = ["no-std", "wasm", "rust-patterns"]
+exclude = [".github", ".gitignore"]
 
 [features]
 # Relax `MaybeSend`/`MaybeSync` to no-op marker traits.
