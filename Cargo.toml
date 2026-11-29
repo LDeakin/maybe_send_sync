@@ -10,16 +10,25 @@ repository = "https://github.com/LDeakin/maybe_send_sync"
 license = "MIT OR Apache-2.0"
 keywords = ["wasm", "send", "sync", "marker", "no_std"]
 categories = ["no-std", "wasm", "rust-patterns"]
-exclude = [".github", ".gitignore"]
+exclude = [".github", ".gitignore", "ci"]
+
+[workspace]
+members = ["ci/probe"]
 
 [features]
-# Relax `MaybeSend`/`MaybeSync` to no-op marker traits.
+# Relax `MaybeSend`/`MaybeSync` to no-op marker traits on every target. For applications only.
 not_send = []
+# Relax `MaybeSend`/`MaybeSync` to no-op marker traits where threads cannot exist
+# (wasm without atomics). Safe for libraries to enable.
+auto = []
 
-[lints.rust]
+[workspace.lints.rust]
 missing_docs = "warn"
 unreachable_pub = "warn"
 unsafe_op_in_unsafe_fn = "warn"
 
-[lints.clippy]
+[workspace.lints.clippy]
 pedantic = "warn"
+
+[lints]
+workspace = true
