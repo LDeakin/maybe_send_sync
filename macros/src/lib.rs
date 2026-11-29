@@ -6,8 +6,11 @@
 
 use proc_macro::{Delimiter, Group, Literal, Span, TokenStream, TokenTree};
 
-/// Forwards the item to `::maybe_send_sync::__async_trait!`, which applies `#[async_trait]` or
-/// `#[async_trait(?Send)]` according to the mode `maybe_send_sync` was compiled with.
+/// Applies `#[async_trait]` when `MaybeSend` requires `Send`, or `#[async_trait(?Send)]`
+/// otherwise.
+///
+/// Takes no arguments. Requires `maybe_send_sync` to be a direct dependency under its default
+/// name with the `async_trait` feature enabled.
 #[proc_macro_attribute]
 pub fn async_trait(args: TokenStream, item: TokenStream) -> TokenStream {
     if let Some(arg) = args.into_iter().next() {
