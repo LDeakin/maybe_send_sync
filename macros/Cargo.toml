@@ -1,0 +1,18 @@
+[package]
+name = "maybe_send_sync_macros"
+version = "0.1.2"
+authors = ["Lachlan Deakin <ljdgit@gmail.com>"]
+edition = "2021"
+rust-version = "1.63"
+description = "Procedural macros for maybe_send_sync"
+documentation = "https://docs.rs/maybe_send_sync"
+repository = "https://github.com/LDeakin/maybe_send_sync"
+license = "MIT OR Apache-2.0"
+keywords = ["wasm", "send", "sync", "async"]
+categories = ["wasm", "rust-patterns"]
+
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true

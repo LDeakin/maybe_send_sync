@@ -93,10 +93,39 @@
 //!
 //! # Feature unification
 //!
-//! Cargo unifies features for a dependency instance, so every crate in a build sees the same mode: if any crate enables `auto` or `not_send`, it applies to all of them. Code must therefore compile in every mode its targets allow. `cfg_send!` and `cfg_not_send!` follow the mode without restating the rule.
+//! Cargo unifies features for a dependency instance, so every crate in a build sees the same mode: if any crate enables `auto` or `not_send`, it applies to all of them. Code must therefore compile in every mode its targets allow. `#[maybe_send_sync::async_trait]`, `cfg_send!` and `cfg_not_send!` follow the mode without restating the rule.
 //!
 //! - **Resolver version**: with Cargo resolver `"2"` or `"3"`, building each target in a separate Cargo invocation keeps target-specific features (e.g. `[target.wasm32-unknown-unknown.dependencies]`) scoped to that target ([Cargo feature resolver](https://doc.rust-lang.org/cargo/reference/resolver.html#feature-resolver-version-2)). Under resolver `"1"`, target-specific features unify into host builds as well.
 //! - **`--all-features`**: passing `--all-features` (such as `cargo test --all-features`) enables `not_send`, which fails compilation for code that relies on `MaybeSend: Send` or `MaybeSync: Sync`.
+//!
+//! # Async traits
+//!
+//! The `async_trait` feature adds the `#[maybe_send_sync::async_trait]` attribute. It applies [`#[async_trait]`](https://docs.rs/async-trait) when `MaybeSend` requires `Send`, and `#[async_trait(?Send)]` otherwise. Use it on trait definitions and implementations alike:
+//!
+//! ```rust
+//! # #[cfg(feature = "async_trait")]
+//! # mod example {
+//! use maybe_send_sync::MaybeSync;
+//!
+//! #[maybe_send_sync::async_trait]
+//! pub trait AsyncStorage: MaybeSync {
+//!     async fn get(&self) -> u8;
+//! }
+//!
+//! struct Store;
+//!
+//! #[maybe_send_sync::async_trait]
+//! impl AsyncStorage for Store {
+//!     async fn get(&self) -> u8 {
+//!         0
+//!     }
+//! }
+//! # }
+//! ```
+//!
+//! The mode comes from the single `maybe_send_sync` instance in the build, so a trait defined in one crate and implemented in another always agree. Each crate using the attribute must depend on `maybe_send_sync` directly, with the `async_trait` feature, under its own name: the attribute expands to a macro path rooted at `::maybe_send_sync`, so renaming the dependency in `Cargo.toml` breaks it.
+//!
+//! The feature is off by default, as it adds `async-trait` (and with it `syn`, `quote` and `proc-macro2`) and the `maybe_send_sync_macros` proc-macro crate as dependencies.
 //!
 //! # Mode-dependent items
 //!
@@ -117,6 +146,7 @@
 //!
 //! - `auto`: relax `MaybeSend` and `MaybeSync` to no-ops on known single-threaded wasm targets.
 //! - `not_send`: relax `MaybeSend` and `MaybeSync` to no-ops on every target (applications only).
+//! - `async_trait`: add `#[maybe_send_sync::async_trait]`.
 //!
 //! # Minimum supported Rust version
 //!
@@ -196,8 +226,7 @@ select_mode! {
         #[macro_export]
         macro_rules! __cfg_not_send {
             ($($tokens:tt)*) => {};
-        }
-    }
+        }    }
     no_op {
         /// A no-op marker trait implemented for every type.
         ///
@@ -227,11 +256,25 @@ select_mode! {
             ($($tokens:tt)*) => {
                 $($tokens)*
             };
-        }
-    }
+        }    }
 }
 
 pub use platform::{MaybeSend, MaybeSync};
+
+#[cfg(feature = "async_trait")]
+pub use maybe_send_sync_macros::async_trait;
+
+/// The expansion of `#[maybe_send_sync::async_trait]`: `#[async_trait]` or `#[async_trait(?Send)]`
+/// to match the mode.
+#[cfg(feature = "async_trait")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __async_trait {
+    ($($item:tt)*) => {
+        $crate::__cfg_send! { #[$crate::__private::async_trait::async_trait] $($item)* }
+        $crate::__cfg_not_send! { #[$crate::__private::async_trait::async_trait(?Send)] $($item)* }
+    };
+}
 
 /// Keeps its contents (items or statements) only when [`MaybeSend`] requires [`Send`].
 ///
@@ -253,6 +296,11 @@ macro_rules! cfg_not_send {
     };
 }
 
+#[doc(hidden)]
+pub mod __private {
+    #[cfg(feature = "async_trait")]
+    pub use ::async_trait;
+}
 #[cfg(doctest)]
 #[allow(missing_docs)]
 pub mod _doctests {
@@ -282,4 +330,14 @@ pub mod _doctests {
     /// unsafe impl MaybeSend for Handle {}
     /// ```
     pub struct UnsafeImplFails;
+
+    /// ```compile_fail
+    /// # #[cfg(not(feature = "async_trait"))]
+    /// # compile_error!("requires the `async_trait` feature");
+    /// #[maybe_send_sync::async_trait(?Send)]
+    /// trait Explicit {
+    ///     async fn f(&self);
+    /// }
+    /// ```
+    pub struct AsyncTraitRejectsArguments;
 }

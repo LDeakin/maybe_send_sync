@@ -10,10 +10,10 @@ repository = "https://github.com/LDeakin/maybe_send_sync"
 license = "MIT OR Apache-2.0"
 keywords = ["wasm", "send", "sync", "marker", "no_std"]
 categories = ["no-std", "wasm", "rust-patterns"]
-exclude = [".github", ".gitignore", "ci"]
+exclude = [".github", ".gitignore", "ci", "macros"]
 
 [workspace]
-members = ["ci/probe"]
+members = ["macros", "ci/probe"]
 
 [features]
 # Relax `MaybeSend`/`MaybeSync` to no-op marker traits on every target. For applications only.
@@ -21,6 +21,16 @@ not_send = []
 # Relax `MaybeSend`/`MaybeSync` to no-op marker traits where threads cannot exist
 # (wasm without atomics). Safe for libraries to enable.
 auto = []
+# `#[maybe_send_sync::async_trait]`, which applies `#[async_trait]` or `#[async_trait(?Send)]`
+# to match the mode.
+async_trait = ["dep:async-trait", "dep:maybe_send_sync_macros"]
+
+[dependencies]
+async-trait = { version = "0.1.68", optional = true }
+maybe_send_sync_macros = { version = "=0.1.2", path = "macros", optional = true }
+
+[package.metadata.docs.rs]
+features = ["async_trait"]
 
 [workspace.lints.rust]
 missing_docs = "warn"
