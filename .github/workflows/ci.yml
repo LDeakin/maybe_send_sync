@@ -35,7 +35,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        features: ["", not_send, async_trait]
+        # `--workspace` includes the probe, which enables `async_trait` in every row.
+        features: ["", not_send]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -69,8 +70,6 @@ jobs:
         env:
           CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
       - run: cargo test --features "${{ matrix.features }}"
-      - if: matrix.features == ''
-        run: cargo check -p maybe_send_sync_macros
 
   probe:
     name: >-

@@ -226,19 +226,7 @@ select_mode! {
         #[macro_export]
         macro_rules! __cfg_not_send {
             ($($tokens:tt)*) => {};
-        }
-
-        /// The expansion of `#[maybe_send_sync::async_trait]` in this mode.
-        #[cfg(feature = "async_trait")]
-        #[doc(hidden)]
-        #[macro_export]
-        macro_rules! __async_trait {
-            ($($item:tt)*) => {
-                #[$crate::__private::async_trait::async_trait]
-                $($item)*
-            };
-        }
-    }
+        }    }
     no_op {
         /// A no-op marker trait implemented for every type.
         ///
@@ -268,25 +256,25 @@ select_mode! {
             ($($tokens:tt)*) => {
                 $($tokens)*
             };
-        }
-
-        /// The expansion of `#[maybe_send_sync::async_trait]` in this mode.
-        #[cfg(feature = "async_trait")]
-        #[doc(hidden)]
-        #[macro_export]
-        macro_rules! __async_trait {
-            ($($item:tt)*) => {
-                #[$crate::__private::async_trait::async_trait(?Send)]
-                $($item)*
-            };
-        }
-    }
+        }    }
 }
 
 pub use platform::{MaybeSend, MaybeSync};
 
 #[cfg(feature = "async_trait")]
 pub use maybe_send_sync_macros::async_trait;
+
+/// The expansion of `#[maybe_send_sync::async_trait]`: `#[async_trait]` or `#[async_trait(?Send)]`
+/// to match the mode.
+#[cfg(feature = "async_trait")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __async_trait {
+    ($($item:tt)*) => {
+        $crate::__cfg_send! { #[$crate::__private::async_trait::async_trait] $($item)* }
+        $crate::__cfg_not_send! { #[$crate::__private::async_trait::async_trait(?Send)] $($item)* }
+    };
+}
 
 /// Keeps its contents (items or statements) only when [`MaybeSend`] requires [`Send`].
 ///

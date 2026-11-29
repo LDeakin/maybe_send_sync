@@ -3,7 +3,8 @@
 
 use std::{
     future::Future,
-    task::{Context, Poll, RawWaker, RawWakerVTable, Waker},
+    sync::Arc,
+    task::{Context, Poll, Wake, Waker},
 };
 
 use maybe_send_sync::{cfg_not_send, cfg_send, MaybeSync};
@@ -28,14 +29,11 @@ impl AsyncStorage for Store {
 
 /// Polls a future that never waits to completion.
 fn block_on<F: Future>(future: F) -> F::Output {
-    fn clone(_: *const ()) -> RawWaker {
-        RawWaker::new(std::ptr::null(), &VTABLE)
+    struct Noop;
+    impl Wake for Noop {
+        fn wake(self: Arc<Self>) {}
     }
-    fn noop(_: *const ()) {}
-    static VTABLE: RawWakerVTable = RawWakerVTable::new(clone, noop, noop, noop);
-    // SAFETY: the vtable functions are no-ops that ignore the data pointer, which satisfies the
-    // `RawWaker` contract.
-    let waker = unsafe { Waker::from_raw(clone(std::ptr::null())) };
+    let waker = Waker::from(Arc::new(Noop));
     let mut future = Box::pin(future);
     match future.as_mut().poll(&mut Context::from_waker(&waker)) {
         Poll::Ready(output) => output,
@@ -51,10 +49,8 @@ fn trait_definitions_and_impls_agree() {
 cfg_send! {
     #[test]
     fn futures_are_send() {
-        fn requires_send<T: Send>(_: &T) {}
         let store = Store(0);
-        let future: std::pin::Pin<Box<dyn Future<Output = u8> + Send + '_>> = store.get();
-        requires_send(&future);
+        let _: std::pin::Pin<Box<dyn Future<Output = u8> + Send + '_>> = store.get();
     }
 }
 

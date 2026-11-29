@@ -4,7 +4,7 @@
 //! and use `#[maybe_send_sync::async_trait]`.
 #![forbid(unsafe_code)]
 
-use proc_macro::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
+use proc_macro::{Delimiter, Group, Literal, Span, TokenStream, TokenTree};
 
 /// Forwards the item to `::maybe_send_sync::__async_trait!`, which applies `#[async_trait]` or
 /// `#[async_trait(?Send)]` according to the mode `maybe_send_sync` was compiled with.
@@ -16,37 +16,21 @@ pub fn async_trait(args: TokenStream, item: TokenStream) -> TokenStream {
             arg.span(),
         );
     }
-    path(&["maybe_send_sync", "__async_trait"])
-        .into_iter()
-        .chain([
-            TokenTree::Punct(Punct::new('!', Spacing::Alone)),
-            TokenTree::Group(Group::new(Delimiter::Brace, item)),
-        ])
-        .collect()
+    macro_call("::maybe_send_sync::__async_trait!", item)
 }
 
-/// `::a::b` with call-site spans.
-fn path(segments: &[&str]) -> Vec<TokenTree> {
-    let mut tokens = Vec::with_capacity(segments.len() * 3);
-    for segment in segments {
-        tokens.push(TokenTree::Punct(Punct::new(':', Spacing::Joint)));
-        tokens.push(TokenTree::Punct(Punct::new(':', Spacing::Alone)));
-        tokens.push(TokenTree::Ident(Ident::new(segment, Span::call_site())));
-    }
+/// `path! { body }`, with call-site spans on `path!`.
+fn macro_call(path: &str, body: TokenStream) -> TokenStream {
+    let mut tokens: TokenStream = path.parse().expect("valid macro path");
+    tokens.extend([TokenTree::Group(Group::new(Delimiter::Brace, body))]);
     tokens
 }
 
 /// `::core::compile_error! { "message" }` spanned at `span`.
 fn compile_error(message: &str, span: Span) -> TokenStream {
-    let mut tokens = path(&["core", "compile_error"]);
-    tokens.push(TokenTree::Punct(Punct::new('!', Spacing::Alone)));
     let mut literal = Literal::string(message);
     literal.set_span(span);
-    tokens.push(TokenTree::Group(Group::new(
-        Delimiter::Brace,
-        TokenStream::from(TokenTree::Literal(literal)),
-    )));
-    tokens
+    macro_call("::core::compile_error!", TokenTree::Literal(literal).into())
         .into_iter()
         .map(|mut token| {
             token.set_span(span);
